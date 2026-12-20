@@ -62,6 +62,8 @@ class _PayScreenState extends State<PayScreen> {
     final client = Supabase.instance.client;
     final userId = client.auth.currentUser!.id;
     final id = const Uuid().v4();
+    final ref =
+        method == 'GCash' ? reference.text.trim().toUpperCase() : null;
     String? path;
 
     try {
@@ -82,7 +84,7 @@ class _PayScreenState extends State<PayScreen> {
         'amount': value,
         'method': method,
         'status': 'Pending',
-        'reference': method == 'GCash' ? reference.text : null,
+        'reference': ref,
         'proof_path': path,
         'submitted_by': userId,
       });
@@ -193,15 +195,12 @@ class _PayScreenState extends State<PayScreen> {
               gap,
               TextFormField(
                 controller: reference,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(13),
-                ],
-                decoration:
-                    deco('GCash reference number', hint: '13 digits'),
-                validator: (v) => method == 'GCash' && v!.length != 13
-                    ? 'Enter the 13-digit reference number'
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [LengthLimitingTextInputFormatter(40)],
+                decoration: deco('GCash reference number',
+                    hint: 'Copy it exactly from your GCash receipt'),
+                validator: (v) => method == 'GCash' && v!.trim().isEmpty
+                    ? 'Enter the reference number'
                     : null,
               ),
               gap,

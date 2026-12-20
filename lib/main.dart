@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'data/business.dart';
 import 'data/session.dart';
 import 'screens/borrower_home_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -15,6 +16,7 @@ Future<void> main() async {
     publishableKey: 'sb_publishable_4gEpsX5BQUePBWifo6hX0Q_MCmrql3y',
   );
   await loadThemeMode();
+  await loadBusinessName();
 
   Widget home = const LoginScreen();
   if (Supabase.instance.client.auth.currentSession != null) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../data/business.dart';
 import '../widgets/common.dart';
 
 class LenderSettingsScreen extends StatefulWidget {
@@ -58,6 +59,7 @@ class _LenderSettingsScreenState extends State<LenderSettingsScreen> {
         'gcash_name':
             accountName.text.trim().isEmpty ? null : accountName.text.trim(),
       }).eq('id', lenderId!);
+      await saveBusinessName(business.text);
       if (!mounted) return;
       showMessage(context, 'Saved');
       Navigator.pop(context);
@@ -83,7 +85,7 @@ class _LenderSettingsScreenState extends State<LenderSettingsScreen> {
     const gap = SizedBox(height: 16);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My GCash Details')),
+      appBar: AppBar(title: const Text('Business and GCash Details')),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : failed
@@ -104,11 +106,17 @@ class _LenderSettingsScreenState extends State<LenderSettingsScreen> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       const Text(
-                          'Your borrowers will see this when they pay by GCash.'),
+                          'Your business name is shown in the app. '
+                          'Your borrowers see your GCash details when they pay.'),
                       gap,
                       TextFormField(
                         controller: business,
-                        decoration: deco('Business name (optional)'),
+                        textCapitalization: TextCapitalization.words,
+                        decoration: deco('Business name',
+                            hint: 'Example: Maming Walk-In Seller'),
+                        validator: (v) => v!.trim().isEmpty
+                            ? 'Please enter your business name'
+                            : null,
                       ),
                       gap,
                       TextFormField(

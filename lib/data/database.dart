@@ -123,6 +123,13 @@ class AppDatabase extends _$AppDatabase {
             deletedAt: Value(DateTime.now()), dirty: const Value(true)),
       );
 
+    // Removes every record from this phone (used when someone logs out).
+  Future<void> wipeAll() => transaction(() async {
+        await delete(payments).go();
+        await delete(loans).go();
+        await delete(borrowers).go();
+  });    
+
   Stream<List<LoanInfo>> watchLoans() {
     final query = select(loans).join([
       innerJoin(borrowers, borrowers.id.equalsExp(loans.borrowerId)),

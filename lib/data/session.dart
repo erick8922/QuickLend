@@ -9,9 +9,13 @@ Future<String?> loadRole({bool refresh = false}) async {
   if (cached != null && !refresh) return cached;
 
   try {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null) return cached;
+
     final row = await Supabase.instance.client
         .from('profiles')
         .select('role')
+        .eq('id', uid)
         .maybeSingle()
         .timeout(const Duration(seconds: 8));
     final role = row?['role'] as String?;

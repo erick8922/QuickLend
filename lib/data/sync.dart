@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'database.dart';
+import 'business.dart';
 
 class SyncException implements Exception {
   SyncException(this.message);
@@ -73,10 +74,12 @@ class SyncService {
       throw SyncException('Please log in again.');
     }
 
-    final lender = await client.from('lenders').select('id').maybeSingle();
+    final lender =
+        await client.from('lenders').select('id, business_name').maybeSingle();
     if (lender == null) {
       throw SyncException('No lender profile found for this account.');
     }
+    await saveBusinessName((lender['business_name'] as String?) ?? '');
 
     await _push(client, lender['id'] as String);
     await _pull(client);

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../data/business.dart';
 import '../theme.dart';
 
 const appName = 'QuickLend';
-const businessName = 'Maming Walk-In Seller';
 const tagline = 'Lending Made Easy';
+
+// Name of this lender's business (empty until the first login).
+String get businessName => businessNameNotifier.value;
 
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.height = 150});
@@ -36,15 +39,20 @@ class BrandHeader extends StatelessWidget {
         children: [
           BrandLogo(height: logoHeight),
           const SizedBox(height: 4),
-          Text(
-            businessName.toUpperCase(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 2,
-              color: color,
-            ),
+          ValueListenableBuilder<String>(
+            valueListenable: businessNameNotifier,
+            builder: (_, name, _) => name.isEmpty
+                ? const SizedBox.shrink()
+                : Text(
+                    name.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                      color: color,
+                    ),
+                  ),
           ),
           const Text(
             tagline,

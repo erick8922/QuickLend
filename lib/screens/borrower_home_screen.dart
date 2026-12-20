@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/borrower_api.dart';
+import '../data/business.dart';
 import '../data/database.dart' show peso;
 import '../data/session.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import 'borrower_loan_screen.dart';
+import 'change_password_screen.dart';
 import 'login_screen.dart';
 
 class BorrowerHomeScreen extends StatefulWidget {
@@ -31,6 +33,7 @@ class _BorrowerHomeScreenState extends State<BorrowerHomeScreen> {
     if (!yes) return;
     await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
     await clearRole();
+    await clearBusinessName();
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
@@ -130,6 +133,15 @@ class _BorrowerHomeScreenState extends State<BorrowerHomeScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
+                TextButton.icon(
+                  icon: const Icon(Icons.lock),
+                  label: const Text('Change password'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const ChangePasswordScreen()),
+                  ),
+                ),
                 const Text('Pull down to refresh.',
                     textAlign: TextAlign.center),
               ],

@@ -23,7 +23,8 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   Future<void> pay(LoanInfo info) async {
     if (!formKey.currentState!.validate()) return;
     final value = toCentavos(amount.text);
-    final ref = method == 'GCash' ? reference.text : null;
+    final ref =
+        method == 'GCash' ? reference.text.trim().toUpperCase() : null;
 
     if (ref != null) {
       final used = await (db.select(db.payments)
@@ -135,15 +136,15 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                       if (method == 'GCash') ...[
                         TextFormField(
                           controller: reference,
-                          keyboardType: TextInputType.number,
+                          textCapitalization: TextCapitalization.characters,
                           inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(13),
+                            LengthLimitingTextInputFormatter(40)
                           ],
                           decoration: deco('GCash reference number',
-                              hint: '13 digits'),
-                          validator: (v) =>
-                              v!.length != 13 ? 'Enter 13 digits' : null,
+                              hint: 'Copy it exactly from the GCash receipt'),
+                          validator: (v) => v!.trim().isEmpty
+                              ? 'Enter the reference number'
+                              : null,
                         ),
                         gap,
                       ],

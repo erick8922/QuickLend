@@ -11,6 +11,8 @@ import 'loan_list_screen.dart';
 import 'login_screen.dart';
 import 'new_loan_screen.dart';
 import 'pending_payments_screen.dart';
+import '../data/logout.dart';
+import 'change_password_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -125,21 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           TextButton.icon(
             icon: const Icon(Icons.logout),
             label: const Text('Log Out'),
-            onPressed: () async {
-              final yes = await confirm(context, 'Log out?',
-                  'You will need to log in again.', 'Log Out');
-              if (!yes) return;
-              await Supabase.instance.client.auth
-                  .signOut(scope: SignOutScope.local);
-              await clearRole();
-              if (context.mounted) {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (_) => false,
-                );
-              }
-            },
+            onPressed: () => logoutLender(context),
           ),
         ],
       ),
@@ -177,9 +165,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   const NewLoanScreen()),
               menu(Icons.receipt_long, 'Loans and Payments',
                   'Tap a loan to record a payment', const LoanListScreen()),
-              menu(Icons.account_balance_wallet, 'My GCash Details',
-                  'What your borrowers see when they pay',
+                            menu(Icons.storefront, 'Business and GCash Details',
+                  'Your business name and how borrowers pay you',
                   const LenderSettingsScreen()),
+              menu(Icons.lock, 'Change Password',
+                  'Choose a new password for your account',
+                  const ChangePasswordScreen()),
             ],
           );
         },

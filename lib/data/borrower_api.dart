@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'business.dart';
 
 class MyLoan {
   MyLoan(this.row, this.payments);
@@ -45,6 +46,7 @@ Future<MyData> fetchMyData() async {
     throw StateError('This account is not linked to a borrower record.');
   }
   final lender = await c.from('lenders').select().maybeSingle();
+  await saveBusinessName((lender?['business_name'] as String?) ?? '');
   final loans = List<Map<String, dynamic>>.from(
       await c.from('loans').select().order('date_released', ascending: false));
   final payments = List<Map<String, dynamic>>.from(
