@@ -1,11 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../data/borrower_api.dart';
-import '../data/database.dart' show peso;
 import '../widgets/common.dart';
+import '../widgets/ui.dart';
 
 class PayScreen extends StatefulWidget {
   const PayScreen({super.key, required this.loan, required this.lender});
@@ -28,6 +29,16 @@ class _PayScreenState extends State<PayScreen> {
       (widget.lender?['gcash_number'] as String?) ?? '';
   String get gcashName => (widget.lender?['gcash_name'] as String?) ?? '';
   bool get gcashReady => gcashNumber.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    final next = widget.loan.nextAmount;
+    if (next > 0) amount.text = (next / 100).toStringAsFixed(2);
+  }
+
+  void setAmount(int centavos) =>
+      setState(() => amount.text = (centavos / 100).toStringAsFixed(2));
 
   Future<void> pickProof() async {
     final file = await ImagePicker().pickImage(
@@ -53,10 +64,10 @@ class _PayScreenState extends State<PayScreen> {
     final yes = await confirm(
         context,
         'Send this payment?',
-        'Amount: ${peso(value)}\nPaid by: $method\n'
+        'Amount: ${money(value)}\nPaid by: $method\n'
             'Your lender will check it first.',
         'Send');
-    if (!yes) return;
+    if (!yes || !mounted) return;
 
     setState(() => loading = true);
     final client = Supabase.instance.client;
@@ -127,6 +138,7 @@ class _PayScreenState extends State<PayScreen> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
     final loan = widget.loan;
+    final next = loan.nextAmount;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Make a Payment')),
@@ -135,9 +147,29 @@ class _PayScreenState extends State<PayScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Balance: ${peso(loan.balance)}',
-                style:
-                    const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Balance'),
+                          Text(money(loan.balance),
+                              style: const TextStyle(
+                                  fontSize: 26, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                    Text(loan.type == 'Item'
+                        ? 'Item: ${loan.itemName ?? ''}'
+                        : '${loan.type} loan'),
+                  ],
+                ),
+              ),
+            ),
             gap,
             TextFormField(
               controller: amount,
@@ -145,7 +177,7 @@ class _PayScreenState extends State<PayScreen> {
                   const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [moneyInput],
               decoration:
-                  deco('Amount', hint: 'Up to ${peso(loan.balance)}'),
+                  deco('Amount', hint: 'Up to ${money(loan.balance)}'),
               validator: (v) {
                 final value = toCentavos(v!);
                 if (value <= 0) return 'Enter an amount';
@@ -153,31 +185,60 @@ class _PayScreenState extends State<PayScreen> {
                 return null;
               },
             ),
-            TextButton(
-              onPressed: () =>
-                  amount.text = (loan.balance / 100).toStringAsFixed(2),
-              child: const Text('Pay full balance'),
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: method,
-              decoration: deco('How did you pay?'),
-              items: const [
-                DropdownMenuItem(
-                    value: 'Cash', child: Text('Cash (I gave it to my lender)')),
-                DropdownMenuItem(
-                    value: 'GCash', child: Text('GCash (I sent it)')),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (next > 0 && next < loan.balance)
+                  ActionChip(
+                    label: Text('Next payment ${money(next)}'),
+                    onPressed: () => setAmount(next),
+                  ),
+                ActionChip(
+                  label: Text('Full balance ${money(loan.balance)}'),
+                  onPressed: () => setAmount(loan.balance),
+                ),
               ],
-              onChanged: (v) => setState(() => method = v!),
+            ),
+            gap,
+            const Text('How did you pay?',
+                style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                    value: 'Cash',
+                    icon: Icon(Icons.payments_outlined),
+                    label: Text('Cash')),
+                ButtonSegment(
+                    value: 'GCash',
+                    icon: Icon(Icons.phone_android),
+                    label: Text('GCash')),
+              ],
+              selected: {method},
+              onSelectionChanged: (s) => setState(() => method = s.first),
             ),
             gap,
             if (method == 'Cash')
-              const Text('Your lender must confirm that they received the cash.'),
+              const Card(
+                child: ListTile(
+                  leading: Icon(Icons.info_outline),
+                  title: Text(
+                      'Give the cash to your lender. They must confirm that they received it.'),
+                ),
+              ),
             if (method == 'GCash') ...[
               if (!gcashReady)
-                const Text('Your lender has not added a GCash number yet.')
+                const Card(
+                  child: ListTile(
+                    leading: Icon(Icons.info_outline),
+                    title: Text('Your lender has not added a GCash number yet.'),
+                  ),
+                )
               else
                 Card(
                   child: ListTile(
+                    leading: const Icon(Icons.phone_android),
                     title: Text('Send to: $gcashNumber'),
                     subtitle: Text(gcashName),
                     trailing: IconButton(
@@ -209,8 +270,16 @@ class _PayScreenState extends State<PayScreen> {
                 icon: const Icon(Icons.image),
                 label: Text(proof == null
                     ? 'Attach GCash screenshot'
-                    : 'Screenshot attached (tap to change)'),
+                    : 'Change screenshot'),
               ),
+              if (proof != null) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.file(File(proof!.path),
+                      height: 180, fit: BoxFit.cover),
+                ),
+              ],
             ],
             gap,
             FilledButton(

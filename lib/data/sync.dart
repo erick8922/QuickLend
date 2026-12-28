@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'database.dart';
 import 'business.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SyncException implements Exception {
   SyncException(this.message);
@@ -81,8 +82,19 @@ class SyncService {
     }
     await saveBusinessName((lender['business_name'] as String?) ?? '');
 
+    await _backfillFirstPayment();
     await _push(client, lender['id'] as String);
     await _pull(client);
+  }
+
+    // One time: upload the first payment dates of loans that were
+  // already synced before this column existed in the cloud.
+  Future<void> _backfillFirstPayment() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('fpd_backfill_v1') == true) return;
+    await db.customStatement(
+        'UPDATE loans SET dirty = 1 WHERE first_payment_date IS NOT NULL');
+    await prefs.setBool('fpd_backfill_v1', true);
   }
 
   String? _iso(DateTime? d) => d?.toUtc().toIso8601String();
@@ -135,6 +147,7 @@ class SyncService {
             'term_count': l.termCount,
             'date_released': _iso(l.dateReleased),
             'due_date': _iso(l.dueDate),
+            'first_payment_date': _iso(l.firstPaymentDate),
             'deleted_at': _iso(l.deletedAt),
           }
       ]);
@@ -234,6 +247,9 @@ class SyncService {
               termCount: Value((r['term_count'] as num).toInt()),
               dateReleased: Value(_date(r['date_released'])!),
               dueDate: Value(_date(r['due_date'])!),
+              firstPaymentDate: r['first_payment_date'] == null
+                  ? const Value.absent()
+                  : Value(_date(r['first_payment_date'])),
               deletedAt: Value(_date(r['deleted_at'])),
               dirty: const Value(false),
             ));
