@@ -102,21 +102,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const BrandLogo(height: 150),
                       const SizedBox(height: 8),
-                      Text(
-                        businessName.toUpperCase(),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
-                          color: scheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
+                      const Text(
                         tagline,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 18, fontStyle: FontStyle.italic),
                       ),
                       const SizedBox(height: 32),
@@ -162,8 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           MaterialPageRoute(
                               builder: (_) => const SignUpScreen()),
                         ),
-                        child: const Text(
-                            'New borrower? Create your account'),
+                        child: const Text('New borrower? Create your account'),
                       ),
                     ],
                   ),

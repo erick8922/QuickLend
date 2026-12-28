@@ -1,18 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../data/database.dart';
-import '../data/session.dart';
 import '../data/sync.dart';
-import '../widgets/brand.dart';
-import '../widgets/common.dart';
 import 'borrower_list_screen.dart';
-import 'lender_settings_screen.dart';
+import 'collect_tab.dart';
+import 'home_tab.dart';
 import 'loan_list_screen.dart';
-import 'login_screen.dart';
-import 'new_loan_screen.dart';
-import 'pending_payments_screen.dart';
-import '../data/logout.dart';
-import 'change_password_screen.dart';
+import 'more_tab.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -24,7 +16,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   final sync = SyncService.instance;
-  late final pending = sync.watchPending();
+  int index = 0;
 
   @override
   void initState() {
@@ -44,136 +36,51 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (state == AppLifecycleState.resumed) sync.sync();
   }
 
-  Widget menu(IconData icon, String title, String help, Widget screen) => Card(
-        child: ListTile(
-          leading: Icon(icon,
-              size: 36, color: Theme.of(context).colorScheme.primary),
-          title: Text(title),
-          subtitle: Text(help),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => screen)),
-        ),
-      );
-
-  Widget stat(String title, String value) =>
-      Card(child: ListTile(title: Text(title), trailing: Text(value)));
-
-  Widget syncCard() => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    if (sync.lastError == null) return;
-                    showDialog(
-                      context: context,
-                      builder: (_) => AlertDialog(
-                        title: const Text('Sync details'),
-                        content: Text(sync.lastError!),
-                      ),
-                    );
-                  },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ValueListenableBuilder<String>(
-                        valueListenable: sync.message,
-                        builder: (_, text, _) =>
-                            Text(text, style: const TextStyle(fontSize: 16)),
-                      ),
-                      StreamBuilder<int>(
-                        stream: pending,
-                        builder: (_, snapshot) {
-                          final n = snapshot.data ?? 0;
-                          return Text(
-                            n == 0
-                                ? 'Nothing waiting'
-                                : '$n change(s) waiting to upload',
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: sync.busy,
-                builder: (_, busy, _) => busy
-                    ? const SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : FilledButton(
-                        onPressed: () => sync.sync(),
-                        child: const Text('Sync now'),
-                      ),
-              ),
-            ],
-          ),
-        ),
-      );
+  void go(int i) => setState(() => index = i);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          const ThemeButton(),
-          TextButton.icon(
-            icon: const Icon(Icons.logout),
-            label: const Text('Log Out'),
-            onPressed: () => logoutLender(context),
-          ),
-        ],
-      ),
-      body: StreamBuilder<List<LoanInfo>>(
-        stream: db.watchLoans(),
-        builder: (context, snapshot) {
-          final list = snapshot.data ?? [];
-          final collected = list
-              .expand((i) => i.payments)
-              .where((p) => p.method != 'Renewal' && p.status == 'Confirmed')
-              .fold<int>(0, (sum, p) => sum + p.amount);
-          final unpaid = list.fold<int>(0, (sum, i) => sum + i.balance);
-          final overdue = list.where((i) => i.status == 'Overdue').length;
-          final waiting = list.fold<int>(0, (sum, i) => sum + i.pendingCount);
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const BrandHeader(),
-              syncCard(),
-              stat('Total collected', peso(collected)),
-              stat('Still to collect', peso(unpaid)),
-              stat('Overdue loans', '$overdue'),
-              const SizedBox(height: 16),
-              menu(
-                  Icons.notifications_active,
-                  'Pending Payments',
-                  waiting == 0
-                      ? 'No payments waiting'
-                      : '$waiting payment(s) waiting for you',
-                  const PendingPaymentsScreen()),
-              menu(Icons.people, 'Borrowers', 'Add or edit your customers',
-                  const BorrowerListScreen()),
-              menu(Icons.add_card, 'New Loan', 'Lend money or an item',
-                  const NewLoanScreen()),
-              menu(Icons.receipt_long, 'Loans and Payments',
-                  'Tap a loan to record a payment', const LoanListScreen()),
-                            menu(Icons.storefront, 'Business and GCash Details',
-                  'Your business name and how borrowers pay you',
-                  const LenderSettingsScreen()),
-              menu(Icons.lock, 'Change Password',
-                  'Choose a new password for your account',
-                  const ChangePasswordScreen()),
-            ],
-          );
-        },
+    // Back button: from any other tab, go to Home first, then leave the app
+    return PopScope(
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) go(0);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: index,
+          children: [
+            HomeTab(onGoTo: go),
+            const LoanListScreen(),
+            const CollectTab(),
+            const BorrowerListScreen(),
+            const MoreTab(),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: go,
+          destinations: const [
+            NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Home'),
+            NavigationDestination(
+                icon: Icon(Icons.account_balance_wallet_outlined),
+                selectedIcon: Icon(Icons.account_balance_wallet),
+                label: 'Loans'),
+            NavigationDestination(
+                icon: Icon(Icons.payments_outlined),
+                selectedIcon: Icon(Icons.payments),
+                label: 'Collect'),
+            NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people),
+                label: 'Customers'),
+            NavigationDestination(
+                icon: Icon(Icons.menu), label: 'More'),
+          ],
+        ),
       ),
     );
   }

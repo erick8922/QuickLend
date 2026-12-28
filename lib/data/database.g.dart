@@ -627,6 +627,18 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _firstPaymentDateMeta = const VerificationMeta(
+    'firstPaymentDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> firstPaymentDate =
+      GeneratedColumn<DateTime>(
+        'first_payment_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _previousLoanIdMeta = const VerificationMeta(
     'previousLoanId',
   );
@@ -674,6 +686,7 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     termCount,
     dateReleased,
     dueDate,
+    firstPaymentDate,
     previousLoanId,
     deletedAt,
     dirty,
@@ -767,6 +780,15 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     } else if (isInserting) {
       context.missing(_dueDateMeta);
     }
+    if (data.containsKey('first_payment_date')) {
+      context.handle(
+        _firstPaymentDateMeta,
+        firstPaymentDate.isAcceptableOrUnknown(
+          data['first_payment_date']!,
+          _firstPaymentDateMeta,
+        ),
+      );
+    }
     if (data.containsKey('previous_loan_id')) {
       context.handle(
         _previousLoanIdMeta,
@@ -837,6 +859,10 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}due_date'],
       )!,
+      firstPaymentDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}first_payment_date'],
+      ),
       previousLoanId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}previous_loan_id'],
@@ -869,6 +895,7 @@ class Loan extends DataClass implements Insertable<Loan> {
   final int termCount;
   final DateTime dateReleased;
   final DateTime dueDate;
+  final DateTime? firstPaymentDate;
   final String? previousLoanId;
   final DateTime? deletedAt;
   final bool dirty;
@@ -883,6 +910,7 @@ class Loan extends DataClass implements Insertable<Loan> {
     required this.termCount,
     required this.dateReleased,
     required this.dueDate,
+    this.firstPaymentDate,
     this.previousLoanId,
     this.deletedAt,
     required this.dirty,
@@ -902,6 +930,9 @@ class Loan extends DataClass implements Insertable<Loan> {
     map['term_count'] = Variable<int>(termCount);
     map['date_released'] = Variable<DateTime>(dateReleased);
     map['due_date'] = Variable<DateTime>(dueDate);
+    if (!nullToAbsent || firstPaymentDate != null) {
+      map['first_payment_date'] = Variable<DateTime>(firstPaymentDate);
+    }
     if (!nullToAbsent || previousLoanId != null) {
       map['previous_loan_id'] = Variable<String>(previousLoanId);
     }
@@ -926,6 +957,9 @@ class Loan extends DataClass implements Insertable<Loan> {
       termCount: Value(termCount),
       dateReleased: Value(dateReleased),
       dueDate: Value(dueDate),
+      firstPaymentDate: firstPaymentDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstPaymentDate),
       previousLoanId: previousLoanId == null && nullToAbsent
           ? const Value.absent()
           : Value(previousLoanId),
@@ -952,6 +986,9 @@ class Loan extends DataClass implements Insertable<Loan> {
       termCount: serializer.fromJson<int>(json['termCount']),
       dateReleased: serializer.fromJson<DateTime>(json['dateReleased']),
       dueDate: serializer.fromJson<DateTime>(json['dueDate']),
+      firstPaymentDate: serializer.fromJson<DateTime?>(
+        json['firstPaymentDate'],
+      ),
       previousLoanId: serializer.fromJson<String?>(json['previousLoanId']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       dirty: serializer.fromJson<bool>(json['dirty']),
@@ -971,6 +1008,7 @@ class Loan extends DataClass implements Insertable<Loan> {
       'termCount': serializer.toJson<int>(termCount),
       'dateReleased': serializer.toJson<DateTime>(dateReleased),
       'dueDate': serializer.toJson<DateTime>(dueDate),
+      'firstPaymentDate': serializer.toJson<DateTime?>(firstPaymentDate),
       'previousLoanId': serializer.toJson<String?>(previousLoanId),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'dirty': serializer.toJson<bool>(dirty),
@@ -988,6 +1026,7 @@ class Loan extends DataClass implements Insertable<Loan> {
     int? termCount,
     DateTime? dateReleased,
     DateTime? dueDate,
+    Value<DateTime?> firstPaymentDate = const Value.absent(),
     Value<String?> previousLoanId = const Value.absent(),
     Value<DateTime?> deletedAt = const Value.absent(),
     bool? dirty,
@@ -1002,6 +1041,9 @@ class Loan extends DataClass implements Insertable<Loan> {
     termCount: termCount ?? this.termCount,
     dateReleased: dateReleased ?? this.dateReleased,
     dueDate: dueDate ?? this.dueDate,
+    firstPaymentDate: firstPaymentDate.present
+        ? firstPaymentDate.value
+        : this.firstPaymentDate,
     previousLoanId: previousLoanId.present
         ? previousLoanId.value
         : this.previousLoanId,
@@ -1026,6 +1068,9 @@ class Loan extends DataClass implements Insertable<Loan> {
           ? data.dateReleased.value
           : this.dateReleased,
       dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      firstPaymentDate: data.firstPaymentDate.present
+          ? data.firstPaymentDate.value
+          : this.firstPaymentDate,
       previousLoanId: data.previousLoanId.present
           ? data.previousLoanId.value
           : this.previousLoanId,
@@ -1047,6 +1092,7 @@ class Loan extends DataClass implements Insertable<Loan> {
           ..write('termCount: $termCount, ')
           ..write('dateReleased: $dateReleased, ')
           ..write('dueDate: $dueDate, ')
+          ..write('firstPaymentDate: $firstPaymentDate, ')
           ..write('previousLoanId: $previousLoanId, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('dirty: $dirty')
@@ -1066,6 +1112,7 @@ class Loan extends DataClass implements Insertable<Loan> {
     termCount,
     dateReleased,
     dueDate,
+    firstPaymentDate,
     previousLoanId,
     deletedAt,
     dirty,
@@ -1084,6 +1131,7 @@ class Loan extends DataClass implements Insertable<Loan> {
           other.termCount == this.termCount &&
           other.dateReleased == this.dateReleased &&
           other.dueDate == this.dueDate &&
+          other.firstPaymentDate == this.firstPaymentDate &&
           other.previousLoanId == this.previousLoanId &&
           other.deletedAt == this.deletedAt &&
           other.dirty == this.dirty);
@@ -1100,6 +1148,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
   final Value<int> termCount;
   final Value<DateTime> dateReleased;
   final Value<DateTime> dueDate;
+  final Value<DateTime?> firstPaymentDate;
   final Value<String?> previousLoanId;
   final Value<DateTime?> deletedAt;
   final Value<bool> dirty;
@@ -1115,6 +1164,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
     this.termCount = const Value.absent(),
     this.dateReleased = const Value.absent(),
     this.dueDate = const Value.absent(),
+    this.firstPaymentDate = const Value.absent(),
     this.previousLoanId = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.dirty = const Value.absent(),
@@ -1131,6 +1181,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
     required int termCount,
     this.dateReleased = const Value.absent(),
     required DateTime dueDate,
+    this.firstPaymentDate = const Value.absent(),
     this.previousLoanId = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.dirty = const Value.absent(),
@@ -1153,6 +1204,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
     Expression<int>? termCount,
     Expression<DateTime>? dateReleased,
     Expression<DateTime>? dueDate,
+    Expression<DateTime>? firstPaymentDate,
     Expression<String>? previousLoanId,
     Expression<DateTime>? deletedAt,
     Expression<bool>? dirty,
@@ -1169,6 +1221,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
       if (termCount != null) 'term_count': termCount,
       if (dateReleased != null) 'date_released': dateReleased,
       if (dueDate != null) 'due_date': dueDate,
+      if (firstPaymentDate != null) 'first_payment_date': firstPaymentDate,
       if (previousLoanId != null) 'previous_loan_id': previousLoanId,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (dirty != null) 'dirty': dirty,
@@ -1187,6 +1240,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
     Value<int>? termCount,
     Value<DateTime>? dateReleased,
     Value<DateTime>? dueDate,
+    Value<DateTime?>? firstPaymentDate,
     Value<String?>? previousLoanId,
     Value<DateTime?>? deletedAt,
     Value<bool>? dirty,
@@ -1203,6 +1257,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
       termCount: termCount ?? this.termCount,
       dateReleased: dateReleased ?? this.dateReleased,
       dueDate: dueDate ?? this.dueDate,
+      firstPaymentDate: firstPaymentDate ?? this.firstPaymentDate,
       previousLoanId: previousLoanId ?? this.previousLoanId,
       deletedAt: deletedAt ?? this.deletedAt,
       dirty: dirty ?? this.dirty,
@@ -1243,6 +1298,9 @@ class LoansCompanion extends UpdateCompanion<Loan> {
     if (dueDate.present) {
       map['due_date'] = Variable<DateTime>(dueDate.value);
     }
+    if (firstPaymentDate.present) {
+      map['first_payment_date'] = Variable<DateTime>(firstPaymentDate.value);
+    }
     if (previousLoanId.present) {
       map['previous_loan_id'] = Variable<String>(previousLoanId.value);
     }
@@ -1271,6 +1329,7 @@ class LoansCompanion extends UpdateCompanion<Loan> {
           ..write('termCount: $termCount, ')
           ..write('dateReleased: $dateReleased, ')
           ..write('dueDate: $dueDate, ')
+          ..write('firstPaymentDate: $firstPaymentDate, ')
           ..write('previousLoanId: $previousLoanId, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('dirty: $dirty, ')
@@ -2263,6 +2322,7 @@ typedef $$LoansTableCreateCompanionBuilder =
       required int termCount,
       Value<DateTime> dateReleased,
       required DateTime dueDate,
+      Value<DateTime?> firstPaymentDate,
       Value<String?> previousLoanId,
       Value<DateTime?> deletedAt,
       Value<bool> dirty,
@@ -2280,6 +2340,7 @@ typedef $$LoansTableUpdateCompanionBuilder =
       Value<int> termCount,
       Value<DateTime> dateReleased,
       Value<DateTime> dueDate,
+      Value<DateTime?> firstPaymentDate,
       Value<String?> previousLoanId,
       Value<DateTime?> deletedAt,
       Value<bool> dirty,
@@ -2377,6 +2438,11 @@ class $$LoansTableFilterComposer extends Composer<_$AppDatabase, $LoansTable> {
 
   ColumnFilters<DateTime> get dueDate => $composableBuilder(
     column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get firstPaymentDate => $composableBuilder(
+    column: $table.firstPaymentDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2498,6 +2564,11 @@ class $$LoansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get firstPaymentDate => $composableBuilder(
+    column: $table.firstPaymentDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get previousLoanId => $composableBuilder(
     column: $table.previousLoanId,
     builder: (column) => ColumnOrderings(column),
@@ -2576,6 +2647,11 @@ class $$LoansTableAnnotationComposer
 
   GeneratedColumn<DateTime> get dueDate =>
       $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get firstPaymentDate => $composableBuilder(
+    column: $table.firstPaymentDate,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get previousLoanId => $composableBuilder(
     column: $table.previousLoanId,
@@ -2675,6 +2751,7 @@ class $$LoansTableTableManager
                 Value<int> termCount = const Value.absent(),
                 Value<DateTime> dateReleased = const Value.absent(),
                 Value<DateTime> dueDate = const Value.absent(),
+                Value<DateTime?> firstPaymentDate = const Value.absent(),
                 Value<String?> previousLoanId = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<bool> dirty = const Value.absent(),
@@ -2690,6 +2767,7 @@ class $$LoansTableTableManager
                 termCount: termCount,
                 dateReleased: dateReleased,
                 dueDate: dueDate,
+                firstPaymentDate: firstPaymentDate,
                 previousLoanId: previousLoanId,
                 deletedAt: deletedAt,
                 dirty: dirty,
@@ -2707,6 +2785,7 @@ class $$LoansTableTableManager
                 required int termCount,
                 Value<DateTime> dateReleased = const Value.absent(),
                 required DateTime dueDate,
+                Value<DateTime?> firstPaymentDate = const Value.absent(),
                 Value<String?> previousLoanId = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<bool> dirty = const Value.absent(),
@@ -2722,6 +2801,7 @@ class $$LoansTableTableManager
                 termCount: termCount,
                 dateReleased: dateReleased,
                 dueDate: dueDate,
+                firstPaymentDate: firstPaymentDate,
                 previousLoanId: previousLoanId,
                 deletedAt: deletedAt,
                 dirty: dirty,
