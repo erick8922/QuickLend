@@ -71,9 +71,13 @@ class SyncService {
 
   Future<void> _run() async {
     final client = Supabase.instance.client;
-    if (client.auth.currentSession == null) {
+    final user = client.auth.currentUser;
+    if (client.auth.currentSession == null || user == null) {
       throw SyncException('Please log in again.');
     }
+
+    // Data on this phone belongs to one account only
+    await _clearIfDifferentUser(user.id);
 
     final lender =
         await client.from('lenders').select('id, business_name').maybeSingle();
@@ -87,7 +91,25 @@ class SyncService {
     await _pull(client);
   }
 
-    // One time: upload the first payment dates of loans that were
+  // If a different account logs in on this phone, remove the previous
+  // account's data from the phone. Their data stays safe in the cloud.
+  Future<void> _clearIfDifferentUser(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final owner = prefs.getString('data_owner_user_id');
+    if (owner == userId) return;
+
+    if (owner != null) {
+      await db.transaction(() async {
+        await db.delete(db.payments).go();
+        await db.delete(db.loans).go();
+        await db.delete(db.borrowers).go();
+      });
+      await prefs.remove('fpd_backfill_v1');
+    }
+    await prefs.setString('data_owner_user_id', userId);
+  }
+
+  // One time: upload the first payment dates of loans that were
   // already synced before this column existed in the cloud.
   Future<void> _backfillFirstPayment() async {
     final prefs = await SharedPreferences.getInstance();

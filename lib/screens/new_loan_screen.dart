@@ -222,88 +222,88 @@ class _NewLoanScreenState extends State<NewLoanScreen> {
     Navigator.pop(context);
   }
 
-  
-Widget buildFirstPaymentSelector() {
-  final today = dateOnly(DateTime.now());
-  final tomorrow = today.add(const Duration(days: 1));
-  final nextMonth = defaultEmergencyDate;
+  Widget buildFirstPaymentSelector() {
+    final today = dateOnly(DateTime.now());
+    final tomorrow = today.add(const Duration(days: 1));
+    final nextMonth = defaultEmergencyDate;
 
-  return Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'First Payment Date',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'First Payment Date',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            monthly
-                ? 'Choose when the borrower will make the first monthly payment.'
-                : 'Choose when the borrower will make the first daily payment.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            const SizedBox(height: 6),
+            Text(
+              monthly
+                  ? 'Choose when the borrower will make the first monthly payment.'
+                  : 'Choose when the borrower will make the first daily payment.',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-          if (!monthly)
-            RadioListTile<DateTime>(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Tomorrow'),
-              subtitle: Text(formatDate(tomorrow)),
-              value: tomorrow,
+            RadioGroup<DateTime>(
               groupValue: firstPaymentDate,
               onChanged: (value) {
                 if (value != null) {
-                  setState(() => firstPaymentDate = value);
+                  setState(() {
+                    firstPaymentDate = value;
+                  });
                 }
               },
-            )
-          else
-            RadioListTile<DateTime>(
+              child: Column(
+                children: [
+                  if (!monthly)
+                    RadioListTile<DateTime>(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Tomorrow'),
+                      subtitle: Text(formatDate(tomorrow)),
+                      value: tomorrow,
+                    )
+                  else
+                    RadioListTile<DateTime>(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Same date next month'),
+                      subtitle: Text(formatDate(nextMonth)),
+                      value: nextMonth,
+                    ),
+                ],
+              ),
+            ),
+
+            const Divider(),
+
+            ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Same date next month'),
-              subtitle: Text(formatDate(nextMonth)),
-              value: nextMonth,
-              groupValue: firstPaymentDate,
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => firstPaymentDate = value);
-                }
-              },
+              leading: const Icon(Icons.calendar_month),
+              title: const Text('Choose another date'),
+              subtitle: Text(formatDate(firstPaymentDate)),
+              trailing: const Icon(Icons.edit_calendar),
+              onTap: chooseCustomDate,
             ),
 
-          const Divider(),
+            const SizedBox(height: 8),
 
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.calendar_month),
-            title: const Text('Choose another date'),
-            subtitle: Text(formatDate(firstPaymentDate)),
-            trailing: const Icon(Icons.edit_calendar),
-            onTap: chooseCustomDate,
-          ),
-
-          const SizedBox(height: 8),
-
-          Text(
-            'Selected date: ${formatDate(firstPaymentDate)}',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
+            Text(
+              'Selected date: ${formatDate(firstPaymentDate)}',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
-
+    );
+  }
 
   @override
   void dispose() {

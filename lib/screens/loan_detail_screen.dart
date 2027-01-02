@@ -168,35 +168,36 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
 
-            RadioListTile<bool>(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Include Missed Payments'),
-              subtitle: const Text(
-                'Collect unpaid previous installments together with today.',
-              ),
-              value: true,
+            RadioGroup<bool>(
               groupValue: includeMissedPayments,
               onChanged: (value) {
-                setState(() {
-                  includeMissedPayments = value!;
-                });
+                if (value != null) {
+                  setState(() {
+                    includeMissedPayments = value;
+                  });
+                }
               },
-            ),
-
-            RadioListTile<bool>(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Today\'s Payment Only'),
-              subtitle: const Text(
-                'Collect only the current installment. '
-                'Previous unpaid amounts remain outstanding.',
+              child: Column(
+                children: [
+                  RadioListTile<bool>(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Include Missed Payments'),
+                    subtitle: const Text(
+                      'Collect unpaid previous installments together with today.',
+                    ),
+                    value: true,
+                  ),
+                  RadioListTile<bool>(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text("Today's Payment Only"),
+                    subtitle: const Text(
+                      'Collect only the current installment. '
+                      'Previous unpaid amounts remain outstanding.',
+                    ),
+                    value: false,
+                  ),
+                ],
               ),
-              value: false,
-              groupValue: includeMissedPayments,
-              onChanged: (value) {
-                setState(() {
-                  includeMissedPayments = value!;
-                });
-              },
             ),
 
             const Divider(height: 24),

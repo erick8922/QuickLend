@@ -11,18 +11,26 @@ class ChangePasswordScreen extends StatefulWidget {
 
 class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final formKey = GlobalKey<FormState>();
-  final password = TextEditingController();
-  final again = TextEditingController();
+  final current = TextEditingController();
+  final newPassword = TextEditingController();
+  final confirmPassword = TextEditingController();
   bool hidden = true;
   bool loading = false;
 
   Future<void> save() async {
     if (!formKey.currentState!.validate()) return;
     setState(() => loading = true);
+    final auth = Supabase.instance.client.auth;
 
     try {
-      await Supabase.instance.client.auth
-          .updateUser(UserAttributes(password: password.text));
+      final mail = auth.currentUser?.email;
+      if (mail == null) {
+        showMessage(context, 'Please log in again.');
+        return;
+      }
+      // Checks that the current password is correct
+      await auth.signInWithPassword(email: mail, password: current.text);
+      await auth.updateUser(UserAttributes(password: newPassword.text));
       if (!mounted) return;
       showMessage(context, 'Password changed');
       Navigator.pop(context);
@@ -30,8 +38,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       if (mounted) {
         showMessage(
             context,
-            e.message.toLowerCase().contains('different')
-                ? 'Please choose a password you have not used before.'
+            e.message.toLowerCase().contains('invalid')
+                ? 'Your current password is wrong.'
                 : e.message);
       }
     } catch (_) {
@@ -45,9 +53,25 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   void dispose() {
-    password.dispose();
-    again.dispose();
+    current.dispose();
+    newPassword.dispose();
+    confirmPassword.dispose();
     super.dispose();
+  }
+
+  Widget passwordField(TextEditingController c, String label,
+      {String? Function(String?)? validator}) {
+    return TextFormField(
+      controller: c,
+      obscureText: hidden,
+      decoration: deco(label).copyWith(
+        suffixIcon: IconButton(
+          icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
+          onPressed: () => setState(() => hidden = !hidden),
+        ),
+      ),
+      validator: validator,
+    );
   }
 
   @override
@@ -62,27 +86,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              controller: password,
-              obscureText: hidden,
-              decoration: deco('New password', hint: 'At least 8 characters')
-                  .copyWith(
-                suffixIcon: IconButton(
-                  icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
-                  onPressed: () => setState(() => hidden = !hidden),
-                ),
-              ),
-              validator: (v) =>
-                  v!.length < 8 ? 'Use at least 8 characters' : null,
-            ),
+            passwordField(current, 'Current password',
+                validator: (v) =>
+                    v!.isEmpty ? 'Enter your current password' : null),
             gap,
-            TextFormField(
-              controller: again,
-              obscureText: hidden,
-              decoration: deco('Type the new password again'),
-              validator: (v) =>
-                  v != password.text ? 'The passwords do not match' : null,
-            ),
+            passwordField(newPassword, 'New password',
+                validator: (v) =>
+                    v!.length < 8 ? 'Use at least 8 characters' : null),
+            gap,
+            passwordField(confirmPassword, 'Confirm new password',
+                validator: (v) =>
+                    v != newPassword.text ? 'Passwords do not match' : null),
             gap,
             FilledButton(
               onPressed: loading ? null : save,

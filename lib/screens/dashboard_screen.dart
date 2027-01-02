@@ -52,7 +52,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           children: [
             HomeTab(onGoTo: go),
             const LoanListScreen(),
-            const CollectTab(),
+            CollectTab(),
             const BorrowerListScreen(),
             const MoreTab(),
           ],
